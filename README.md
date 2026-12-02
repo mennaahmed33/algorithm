@@ -1,52 +1,64 @@
-# Max Profit Finder
+# Island Counter
 
-Mini project, CS314 Divide and Conquer.
-Finds the best day to buy and the best day to sell a stock (buy before sell) using a
-divide-and-conquer maximum subarray algorithm, and compares it with a linear scan.
+Mini project, CS314 graph section.
+Counts separate islands in a grid of land (1) and water (0), and reports the size of the largest island (extension).
 
-## Idea
-Profit of buying on day i and selling on day j is `prices[j] - prices[i]`.
-Take the daily changes `d[k] = prices[k+1] - prices[k]`. The best trade is the
-**maximum subarray** of `d`.
+## Problem
+Given a grid of 0s and 1s, count the groups of land cells connected horizontally or vertically.
 
-Divide and conquer: split `d` in the middle. The best subarray is either entirely in the
-left half, entirely in the right half, or crosses the middle.
+```
+1 1 0 0 0
+1 1 0 0 0
+0 0 1 0 0
+0 0 0 1 1      ->  3 islands (sizes 4, 1, 2), largest = 4
+```
+
+## Method
+Treat every land cell as a vertex, with edges to its 4 neighbours (diagonals do not count).
+Islands are the **connected components** of this graph.
+1. Read the grid and create a `visited` matrix.
+2. Scan every cell. For each unvisited land cell, start a traversal.
+3. The traversal (DFS or BFS flood fill) marks every land cell it reaches.
+4. The number of traversals started = number of islands. The number of cells each traversal visits = island size.
+
+Implementation notes:
+- Cells are marked visited **when pushed**, so no cell is added twice.
+- DFS uses an **explicit stack**, not recursion, so a 1000x1000 all-land grid does not crash (Python's recursion limit would).
+- A BFS version (queue) is included. Both always give the same answer (tested on 200 random grids).
 
 ## Complexity
-- Divide & conquer: T(n) = 2T(n/2) + O(n) -> **O(n log n)** (Master Theorem, case 2)
-- Linear scan (track the minimum price so far): **O(n)**
-- Brute force (all pairs, only used in tests): O(n²)
+Grid with R rows and C columns, V = R x C cells.
+- Every cell is pushed at most once and checks 4 neighbours: **O(V) = O(R x C)** time.
+- `visited` matrix and stack/queue: **O(V)** extra space.
 
 ## Files
-- `max_profit.py` – the three algorithms + a CLI that reads a CSV
-- `make_data.py` – generates a sample `prices.csv` (random walk, 250 trading days)
-- `test_max_profit.py` – unit tests (includes 300 random cases checked against brute force)
-- `benchmark.py` – timing for n = 1,000 to 200,000, saves `benchmark.png`
+- `islands.py` – algorithm (DFS + BFS), file reader, CLI
+- `test_islands.py` – 8 unit tests (slide example, empty grid, no land, all land, diagonals, single row/column, DFS = BFS, 1000x1000 grid)
+- `benchmark.py` – timing on random grids up to 1200 x 1200, saves `benchmark.png`
+- `grid.txt` – the slide example
 
 ## Run
 ```
-pip install pandas matplotlib
-python make_data.py
-python max_profit.py prices.csv
+python islands.py grid.txt
 python -m unittest -v
-python benchmark.py
+pip install matplotlib && python benchmark.py
 ```
-CSV format: columns `date,close`. You can use a real price file instead of the generated one.
 
-## Results
-On the sample data both algorithms agree: buy 2024-02-16 at 94.72, sell 2024-11-19 at 182.12, profit 87.40.
+## Experiment
+Random grids with about 55% land:
 
-| n | D&C (s) | Linear (s) |
-|---|---------|-----------|
-| 1,000 | 0.0018 | 0.0001 |
-| 10,000 | 0.0200 | 0.0007 |
-| 100,000 | 0.1560 | 0.0048 |
-| 200,000 | 0.3164 | 0.0099 |
+| Grid | Cells | DFS (s) | BFS (s) |
+|------|-------|---------|---------|
+| 100x100 | 10,000 | 0.003 | 0.003 |
+| 400x400 | 160,000 | 0.075 | 0.068 |
+| 800x800 | 640,000 | 0.256 | 0.212 |
+| 1200x1200 | 1,440,000 | 0.473 | 0.489 |
+
+Time grows roughly linearly with the number of cells, matching O(R x C). DFS and BFS are about the same speed.
 
 ## Conclusion
-Both give the same answer. The linear scan is faster and simpler, so it is the better choice
-in practice. The divide-and-conquer version is still useful because the same "left / right /
-crossing" idea works on problems where a simple scan is not obvious.
+Counting islands is counting connected components, and one pass with a visited matrix is enough.
+Using an explicit stack avoids deep recursion on big grids.
 
 ## Reflection
 (Write your own: what surprised you, what you would do next.)
